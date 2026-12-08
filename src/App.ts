@@ -32,6 +32,7 @@ export class App {
 	rootEl: HTMLElement;
 	toastEl: HTMLElement;
 	state: AppState;
+	gameFrameAbortController: AbortController | null;
 
 	constructor(config: AppConfig = appConfig as AppConfig) {
 		this.config = config;
@@ -85,6 +86,7 @@ export class App {
 			searchResults: [],
 			searchLoading: false,
 		};
+		this.gameFrameAbortController = null;
 		this.connectEmulatorIfDebug();
 	}
 
@@ -198,6 +200,7 @@ export class App {
 	}
 
 	async render() {
+		this.gameFrameAbortController?.abort();
 		if (this.state.loading) {
 			this.setContent('<div class="text-center text-secondary">読み込み中...</div>');
 			return;
@@ -963,7 +966,9 @@ export class App {
 			return;
 		}
 
-		this.setContent(`<div id="contentContainer" class="w-100"></div>`);
+		this.setContent(
+			`<iframe id="contentFrame" sandbox="allow-same-origin allow-scripts" width="1280" height="720"></iframe>`,
+		);
 		this.renderGameScreen(content.contentJsonPath);
 	}
 
@@ -2302,38 +2307,39 @@ export class App {
 	}
 
 	renderGameScreen(contentPath: string) {
-		const container = utils.qsStrict<HTMLDivElement>("#contentContainer");
+		const contentFrame = utils.qsStrict<HTMLIFrameElement>("#contentFrame");
+		const gameUrl = new URL(
+			location.hostname === "akashic-game-drive.web.app"
+				? "https://akashic-game-drive.firebaseapp.com/game/"
+				: "http://127.0.0.1:5000/game/",
+		);
+		contentFrame.src = gameUrl.href;
+		const contentWindow = contentFrame.contentWindow;
 		const playerId = this.state.user?.uid ?? "";
-		const contentUrl = `https://drive.akashic.shinonomekazan.com/${contentPath}`;
-		const agv = window.require("@akashic/akashic-gameview-web");
-		const gameview = new agv.AkashicGameView({
-			container: container,
-			width: 1280, // 最大 (かつデフォルト) のゲーム画面幅
-			height: 720, // 最大 (かつデフォルト) のゲーム画面高さ
-		});
-
-		//サーバーに配置されたcontent.json を指定してゲームコンテンツを作成。
-		const gameContent = new agv.GameContent({
+		const contentUrl = `${this.config.contentCdnBaseUrl}/${contentPath}`;
+		const message = {
+			playerId: playerId,
 			contentUrl: contentUrl,
-			player: {
-				id: playerId,
-			},
-			playConfig: {
-				playId: playerId,
-				executionMode: agv.ExecutionMode.Active,
-			},
-		});
+		};
 
-		// エラーハンドラを設定
-		gameContent.addErrorListener({
-			onError: function (e: any) {
-				console.log(e, e.cause);
-				alert("ゲームの読み込みに失敗しました");
+		this.gameFrameAbortController = new AbortController();
+		const signal = this.gameFrameAbortController.signal;
+		window.addEventListener(
+			"message",
+			(event) => {
+				if (event.origin !== gameUrl.origin || event.source !== contentWindow) {
+					return;
+				}
+				if (event.data?.type === "ready") {
+					contentWindow!.postMessage(message, gameUrl.origin);
+				}
+				if (event.data?.type === "error") {
+					alert("ゲームの読み込みに失敗しました");
+					this.gameFrameAbortController?.abort();
+				}
 			},
-		});
-
-		// GameView にコンテンツを配置 (して実行開始)
-		gameview.addContent(gameContent);
+			{ signal },
+		);
 	}
 
 	bindMyActions() {

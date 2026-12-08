@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="robots" content="noindex,nofollow" />
+		<title>ゲーム実行画面</title>
+		<style>
+			html,
+			body,
+			#gameContainer {
+				width: 100%;
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="gameContainer"></div>
+		<script type="text/javascript" src="/game/agvw.js"></script>
+		<script>
+			const ALLOWED_PARENT_ORIGIN = {
+				"akashic-game-drive.firebaseapp.com": "https://akashic-game-drive.web.app",
+				"127.0.0.1": "http://localhost:5000",
+			};
+			const parentOrigin = ALLOWED_PARENT_ORIGIN[location.hostname];
+
+			//想定外のホストで読み込まれることを防ぐ
+			if (!parentOrigin) {
+				throw new Error("unknown host");
+			}
+
+			//iframeの外からゲームURLを開かれた場合、正規URLへリダイレクト
+			if (window.top === window) {
+				location.replace(parentOrigin);
+				throw new Error("game frame must be in an iframe");
+			}
+
+			let started = false;
+			window.addEventListener("message", (event) => {
+				if (event.origin !== parentOrigin || event.source !== window.parent) {
+					return;
+				}
+				if (started) return;
+				started = true;
+				const agv = require("@akashic/akashic-gameview-web");
+				const gameview = new agv.AkashicGameView({
+					container: document.getElementById("gameContainer"),
+					width: 1280, // 最大 (かつデフォルト) のゲーム画面幅
+					height: 720, // 最大 (かつデフォルト) のゲーム画面高さ
+				});
+
+				// content.jsonを指定してゲームコンテンツを作成。
+				const gameContent = new agv.GameContent({
+					contentUrl: event.data.contentUrl,
+					player: {
+						id: event.data.playerId,
+					},
+					playConfig: {
+						playId: event.data.playerId,
+						executionMode: agv.ExecutionMode.Active,
+					},
+				});
+
+				// エラーハンドラを設定
+				gameContent.addErrorListener({
+					onError: function (e) {
+						const message = {
+							type: "error",
+						};
+						window.parent.postMessage(message, parentOrigin);
+					},
+				});
+
+				// GameView にコンテンツを配置 (して実行開始)
+				gameview.addContent(gameContent);
+			});
+
+			window.parent.postMessage(
+				{
+					type: "ready",
+				},
+				parentOrigin,
+			);
+		</script>
+	</body>
+</html>

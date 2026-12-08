@@ -5,6 +5,13 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>ニコ生ゲーム置き場（仮）</title>
 		<link rel="stylesheet" href="/css/styles.css" />
+		<script>
+			if (location.hostname === "akashic-game-drive.firebaseapp.com") {
+				const url = new URL(location.href);
+				url.hostname = "akashic-game-drive.web.app";
+				location.replace(url.href);
+			}
+		</script>
 		<script src="/js/vendor.bundle.js"></script>
 		<script src="/js/akashic.bundle.js"></script>
 	</head>
@@ -12,7 +19,6 @@
 		<div id="app-root"></div>
 		<div id="toast" aria-live="polite"></div>
 
-		<script type="text/javascript" src="/agvw.js"></script>
 		<script>
 			const tool = new app.App();
 			document.addEventListener("DOMContentLoaded", () => {

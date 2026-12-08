@@ -2309,9 +2309,9 @@ export class App {
 	renderGameScreen(contentPath: string) {
 		const contentFrame = utils.qsStrict<HTMLIFrameElement>("#contentFrame");
 		const gameUrl = new URL(
-			location.hostname === "akashic-game-drive.web.app"
-				? "https://akashic-game-drive.firebaseapp.com/game/"
-				: "http://127.0.0.1:5000/game/",
+			location.hostname === "localhost"
+				? "http://127.0.0.1:5000/game/"
+				: "https://akashic-game-drive.firebaseapp.com/game/"
 		);
 		contentFrame.src = gameUrl.href;
 		const contentWindow = contentFrame.contentWindow;

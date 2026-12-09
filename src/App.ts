@@ -2317,13 +2317,14 @@ export class App {
 		const gameUrl = new URL(
 			location.hostname === "localhost"
 				? "http://127.0.0.1:5000/game/"
-				: "https://akashic-game-drive.firebaseapp.com/game/"
+				: "https://akashic-game-drive.firebaseapp.com/game/",
 		);
 		contentFrame.src = gameUrl.href;
 		const contentWindow = contentFrame.contentWindow;
 		const playerId = this.state.user?.uid ?? "";
 		const contentUrl = `${this.config.contentCdnBaseUrl}/${contentPath}`;
 		const message = {
+			type: "start",
 			playerId: playerId,
 			contentUrl: contentUrl,
 		};

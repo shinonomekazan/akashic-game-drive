@@ -2307,6 +2307,12 @@ export class App {
 	}
 
 	renderGameScreen(contentPath: string) {
+		if (location.hostname === "127.0.0.1") {
+			const url = new URL(location.href);
+			url.hostname = "localhost";
+			location.replace(url.href);
+			return;
+		}
 		const contentFrame = utils.qsStrict<HTMLIFrameElement>("#contentFrame");
 		const gameUrl = new URL(
 			location.hostname === "localhost"

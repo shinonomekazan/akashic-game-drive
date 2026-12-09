@@ -101,6 +101,15 @@
 						"value": "same-origin-allow-popups"
 					}
 				]
+			},
+			{
+				"source": "/game/**",
+				"headers": [
+					{
+						"key": "Content-Security-Policy",
+						"value": "frame-ancestors https://akashic-game-drive.web.app http://localhost:5000"
+					}
+				]
 			}
 		]
 	},
